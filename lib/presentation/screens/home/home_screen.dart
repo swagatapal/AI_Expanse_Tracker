@@ -12,6 +12,7 @@ import '../../../providers/settings_provider.dart';
 import '../../widgets/expense_list_item.dart';
 import '../../widgets/expense_summary_card.dart';
 import '../../widgets/habit_report_card.dart';
+import '../../widgets/habit_trend_card.dart';
 import '../../widgets/loading_overlay.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -36,12 +37,19 @@ class HomeScreen extends ConsumerWidget {
             slivers: [
               SliverToBoxAdapter(child: _Header(userName: userName)),
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                  child: ExpenseSummaryCard(
-                    totalAmount: total,
-                    monthlyBudget: settings.monthlyBudget,
-                  ),
+                child: _InsightCarousel(
+                  cards: [
+                    ExpenseSummaryCard(
+                      totalAmount: total,
+                      monthlyBudget: settings.monthlyBudget,
+                    ),
+                    const HabitTrendLineCard(days: 10),
+                    const HabitTrendLineCard(days: 30),
+                    const HabitTrendLineCard(days: 60),
+                    const HabitTrendBarCard(days: 10),
+                    const HabitTrendBarCard(days: 30),
+                    const HabitTrendBarCard(days: 60),
+                  ],
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 8)),
@@ -85,6 +93,67 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A swipeable stack of insight cards (summary + good/bad habit trends). The
+/// first card is shown by default; the user swipes to flip through the rest.
+class _InsightCarousel extends StatefulWidget {
+  final List<Widget> cards;
+
+  const _InsightCarousel({required this.cards});
+
+  @override
+  State<_InsightCarousel> createState() => _InsightCarouselState();
+}
+
+class _InsightCarouselState extends State<_InsightCarousel> {
+  static const double _cardHeight = 232;
+  final _controller = PageController();
+  int _current = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: _cardHeight,
+          child: PageView.builder(
+            controller: _controller,
+            physics: const BouncingScrollPhysics(),
+            itemCount: widget.cards.length,
+            onPageChanged: (i) => setState(() => _current = i),
+            itemBuilder: (_, i) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: widget.cards[i],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (int i = 0; i < widget.cards.length; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == _current ? 18 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i == _current ? AppColors.primary : AppColors.primary.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
