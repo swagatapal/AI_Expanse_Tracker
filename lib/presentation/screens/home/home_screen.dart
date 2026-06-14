@@ -9,6 +9,7 @@ import '../../../data/models/expense_model.dart';
 import '../../../providers/expense_provider.dart';
 import '../../../providers/habit_provider.dart';
 import '../../../providers/settings_provider.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/expense_list_item.dart';
 import '../../widgets/expense_summary_card.dart';
 import '../../widgets/habit_report_card.dart';
@@ -28,70 +29,75 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: expenseAsync.when(
-          loading: () => const Center(child: InlineLoader()),
-          error: (e, _) => Center(child: Text('Error: $e')),
-          data: (_) => CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(child: _Header(userName: userName)),
-              SliverToBoxAdapter(
-                child: _InsightCarousel(
-                  cards: [
-                    ExpenseSummaryCard(
-                      totalAmount: total,
-                      monthlyBudget: settings.monthlyBudget,
+      body: Column(
+        children: [
+          _Header(userName: userName),
+          Expanded(
+            child: expenseAsync.when(
+              loading: () => const Center(child: InlineLoader()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+              data: (_) => CustomScrollView(
+                physics: const BouncingScrollPhysics(),
+                slivers: [
+                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                  SliverToBoxAdapter(
+                    child: _InsightCarousel(
+                      cards: [
+                        ExpenseSummaryCard(
+                          totalAmount: total,
+                          monthlyBudget: settings.monthlyBudget,
+                        ),
+                        const HabitTrendLineCard(days: 10),
+                        const HabitTrendLineCard(days: 30),
+                        const HabitTrendLineCard(days: 60),
+                        const HabitTrendBarCard(days: 10),
+                        const HabitTrendBarCard(days: 30),
+                        const HabitTrendBarCard(days: 60),
+                      ],
                     ),
-                    const HabitTrendLineCard(days: 10),
-                    const HabitTrendLineCard(days: 30),
-                    const HabitTrendLineCard(days: 60),
-                    const HabitTrendBarCard(days: 10),
-                    const HabitTrendBarCard(days: 30),
-                    const HabitTrendBarCard(days: 60),
-                  ],
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 8)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                  child: _QuickActions(),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                  child: HabitReportCard(
-                    title: 'Habit Report',
-                    periodLabel: 'This month',
-                    breakdown: ref.watch(monthHabitProvider),
                   ),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text('Expense List', style: AppTextStyles.headlineLarge),
-                ),
-              ),
-              if (grouped.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: EmptyState(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'No expenses yet',
-                    subtitle: 'Tap + to record your first expense',
+                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      child: _QuickActions(),
+                    ),
                   ),
-                )
-              else
-                _GroupedList(grouped: grouped),
-              const SliverToBoxAdapter(child: SizedBox(height: 100)),
-            ],
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      child: HabitReportCard(
+                        title: 'Habit Report',
+                        periodLabel: 'This month',
+                        breakdown: ref.watch(monthHabitProvider),
+                      ),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Text('Expense List', style: AppTextStyles.headlineLarge),
+                    ),
+                  ),
+                  if (grouped.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyState(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'No expenses yet',
+                        subtitle: 'Tap + to record your first expense',
+                      ),
+                    )
+                  else
+                    _GroupedList(grouped: grouped),
+                  const SliverToBoxAdapter(child: SizedBox(height: 100)),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -172,22 +178,21 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+    return AppHeader(
       child: Row(
         children: [
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Center(
               child: Text(
                 userName[0].toUpperCase(),
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.primary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -199,55 +204,30 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_greeting, style: AppTextStyles.bodySmall),
+                Text(
+                  _greeting,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                ),
                 Text(
                   userName,
-                  style: AppTextStyles.headlineMedium,
+                  style: AppTextStyles.headlineMedium.copyWith(color: Colors.white),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          _IconBtn(
+          HeaderIconButton(
             icon: Icons.document_scanner_outlined,
-            onTap: (ctx) => ctx.push('/receipt-scanner'),
+            onTap: () => context.push('/receipt-scanner'),
             tooltip: 'Scan Receipt',
           ),
-          const SizedBox(width: 4),
-          _IconBtn(
+          const SizedBox(width: 8),
+          HeaderIconButton(
             icon: Icons.notifications_none_rounded,
-            onTap: (ctx) {},
+            onTap: () {},
             tooltip: 'Notifications',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _IconBtn extends StatelessWidget {
-  final IconData icon;
-  final void Function(BuildContext) onTap;
-  final String tooltip;
-
-  const _IconBtn({required this.icon, required this.onTap, required this.tooltip});
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: () => onTap(context),
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 20, color: AppColors.textPrimary),
-        ),
       ),
     );
   }

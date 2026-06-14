@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../providers/settings_provider.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/app_text_field.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -66,13 +67,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-          children: [
-            Text('Settings', style: AppTextStyles.displayMedium),
-            const SizedBox(height: 28),
-            _SectionHeader(title: 'Profile'),
+      body: Column(
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+              children: [
+                _SectionHeader(title: 'Profile'),
             const SizedBox(height: 16),
             AppTextField(
               label: 'Your Name',
@@ -162,8 +164,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 40),
             _AboutSection(),
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return AppHeader(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Settings',
+                  style: AppTextStyles.displayMedium.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Manage your profile & preferences',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(Icons.settings_rounded, color: Colors.white, size: 20),
+          ),
+        ],
       ),
     );
   }

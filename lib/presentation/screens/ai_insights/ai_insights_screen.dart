@@ -6,6 +6,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../providers/ai_insights_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_header.dart';
 
 class AIInsightsScreen extends ConsumerWidget {
   const AIInsightsScreen({super.key});
@@ -17,47 +18,74 @@ class AIInsightsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(child: _buildHeader()),
-            if (!settings.hasApiKey)
-              SliverFillRemaining(child: _NoApiKeyView(onSetup: () => context.go('/settings')))
-            else if (state.isLoading)
-              const SliverFillRemaining(child: _LoadingView())
-            else if (state.error != null)
-              SliverFillRemaining(
-                child: _ErrorView(
-                  message: state.error!,
-                  onRetry: () => ref.read(aiInsightsProvider.notifier).generateInsights(),
-                ),
-              )
-            else if (state.hasReport)
-              SliverToBoxAdapter(child: _ReportView(report: state.report!, ref: ref))
-            else
-              SliverFillRemaining(
-                child: _EmptyView(
-                  onGenerate: () => ref.read(aiInsightsProvider.notifier).generateInsights(),
-                ),
-              ),
-          ],
-        ),
+      body: Column(
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                if (!settings.hasApiKey)
+                  SliverFillRemaining(child: _NoApiKeyView(onSetup: () => context.go('/settings')))
+                else if (state.isLoading)
+                  const SliverFillRemaining(child: _LoadingView())
+                else if (state.error != null)
+                  SliverFillRemaining(
+                    child: _ErrorView(
+                      message: state.error!,
+                      onRetry: () => ref.read(aiInsightsProvider.notifier).generateInsights(),
+                    ),
+                  )
+                else if (state.hasReport)
+                  SliverToBoxAdapter(child: _ReportView(report: state.report!, ref: ref))
+                else
+                  SliverFillRemaining(
+                    child: _EmptyView(
+                      onGenerate: () => ref.read(aiInsightsProvider.notifier).generateInsights(),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+    return AppHeader(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('AI Insights', style: AppTextStyles.displayMedium),
-          const SizedBox(height: 4),
-          Text(
-            'Powered by Mistral AI',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.primary),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'AI Insights',
+                      style: AppTextStyles.displayMedium.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Powered by Mistral AI',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),

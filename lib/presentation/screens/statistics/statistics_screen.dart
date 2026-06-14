@@ -6,6 +6,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../providers/habit_provider.dart';
 import '../../../providers/statistics_provider.dart';
+import '../../widgets/app_header.dart';
 import '../../widgets/habit_report_card.dart';
 import '../../widgets/loading_overlay.dart';
 
@@ -22,35 +23,39 @@ class StatisticsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(child: _buildHeader(context, ref, period)),
-            SliverToBoxAdapter(child: _TotalCard(total: stats.totalAmount, period: period)),
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-            SliverToBoxAdapter(
-              child: _PeriodSelector(
-                selected: period,
-                onChanged: (p) => ref.read(statsPeriodProvider.notifier).state = p,
-              ),
+      body: Column(
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                SliverToBoxAdapter(child: _TotalCard(total: stats.totalAmount, period: period)),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                SliverToBoxAdapter(
+                  child: _PeriodSelector(
+                    selected: period,
+                    onChanged: (p) => ref.read(statsPeriodProvider.notifier).state = p,
+                  ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                SliverToBoxAdapter(child: _BarChartSection(stats: stats, period: period)),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                SliverToBoxAdapter(child: _HabitSection(stats: stats, period: period)),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                SliverToBoxAdapter(child: _SpendingDetailsSection(stats: stats)),
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              ],
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            SliverToBoxAdapter(child: _BarChartSection(stats: stats, period: period)),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            SliverToBoxAdapter(child: _HabitSection(stats: stats, period: period)),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            SliverToBoxAdapter(child: _SpendingDetailsSection(stats: stats)),
-            const SliverToBoxAdapter(child: SizedBox(height: 100)),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, WidgetRef ref, StatsPeriod period) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+  Widget _buildHeader() {
+    return AppHeader(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -58,11 +63,14 @@ class StatisticsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Statistics', style: AppTextStyles.displayMedium),
+                Text(
+                  'Statistics',
+                  style: AppTextStyles.displayMedium.copyWith(color: Colors.white),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   'Track where your money goes',
-                  style: AppTextStyles.bodySmall,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
                 ),
               ],
             ),
@@ -71,13 +79,10 @@ class StatisticsScreen extends ConsumerWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(_kRadius),
-              boxShadow: [
-                BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2)),
-              ],
             ),
-            child: const Icon(Icons.tune_rounded, color: AppColors.primary, size: 20),
+            child: const Icon(Icons.tune_rounded, color: Colors.white, size: 20),
           ),
         ],
       ),
