@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../core/database/app_database.dart';
+import '../core/utils/habit_type.dart';
+import '../data/models/category_model.dart';
 import '../data/models/expense_model.dart';
+import '../data/models/subcategory_model.dart';
 import '../data/repositories/expense_repository.dart';
-import '../core/utils/category_helper.dart';
 
 final _uuid = Uuid();
 
@@ -31,7 +33,8 @@ class ExpenseNotifier extends StateNotifier<AsyncValue<List<ExpenseModel>>> {
     required String merchantName,
     required double amount,
     required DateTime date,
-    required ExpenseCategory category,
+    required CategoryModel category,
+    SubcategoryModel? subcategory,
     String? notes,
     String? receiptImagePath,
   }) async {
@@ -41,7 +44,13 @@ class ExpenseNotifier extends StateNotifier<AsyncValue<List<ExpenseModel>>> {
       merchantName: merchantName,
       amount: amount,
       date: date,
-      category: category,
+      categoryId: category.id,
+      categoryName: category.name,
+      categoryColorValue: category.colorValue,
+      categoryIconKey: category.iconKey,
+      subcategoryId: subcategory?.id,
+      subcategoryName: subcategory?.name,
+      habitType: subcategory?.habitType ?? HabitType.neutral,
       notes: notes,
       receiptImagePath: receiptImagePath,
       createdAt: now,
@@ -51,8 +60,31 @@ class ExpenseNotifier extends StateNotifier<AsyncValue<List<ExpenseModel>>> {
     await load();
   }
 
-  Future<void> update(ExpenseModel expense) async {
-    final updated = expense.copyWith(updatedAt: DateTime.now());
+  /// Rebuilds an existing expense with a fresh denormalized category snapshot.
+  Future<void> edit({
+    required ExpenseModel original,
+    required String merchantName,
+    required double amount,
+    required DateTime date,
+    required CategoryModel category,
+    SubcategoryModel? subcategory,
+    String? notes,
+  }) async {
+    final updated = original.copyWith(
+      merchantName: merchantName,
+      amount: amount,
+      date: date,
+      categoryId: category.id,
+      categoryName: category.name,
+      categoryColorValue: category.colorValue,
+      categoryIconKey: category.iconKey,
+      subcategoryId: subcategory?.id,
+      subcategoryName: subcategory?.name,
+      habitType: subcategory?.habitType ?? HabitType.neutral,
+      notes: notes,
+      updatedAt: DateTime.now(),
+      clearSubcategory: subcategory == null,
+    );
     await _repository.update(updated);
     await load();
   }

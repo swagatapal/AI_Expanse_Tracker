@@ -77,7 +77,9 @@ class MistralService {
     }
 
     final expenseText = expenses.map((e) {
-      return '${e.date.toIso8601String().substring(0, 10)}: ${e.category.displayName} - \$${e.amount.toStringAsFixed(2)} at ${e.merchantName}${e.notes != null ? ' (${e.notes})' : ''}';
+      final sub = e.subcategoryName != null ? ' / ${e.subcategoryName}' : '';
+      final habit = ' [${e.habitType.label}]';
+      return '${e.date.toIso8601String().substring(0, 10)}: ${e.categoryName}$sub$habit - \$${e.amount.toStringAsFixed(2)} at ${e.merchantName}${e.notes != null ? ' (${e.notes})' : ''}';
     }).join('\n');
 
     final response = await _dio.post(

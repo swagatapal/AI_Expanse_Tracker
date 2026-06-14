@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/utils/app_icons.dart';
 import '../data/models/expense_model.dart';
-import '../core/utils/category_helper.dart';
 import 'expense_provider.dart';
+import 'habit_provider.dart';
 
 enum StatsPeriod { week, month, year }
 
@@ -19,13 +21,21 @@ class WeeklyBarData {
   });
 }
 
+/// Spend aggregated per category, using the denormalized snapshot stored on each
+/// expense so it works without any live category lookup.
 class CategoryStat {
-  final ExpenseCategory category;
+  final String categoryId;
+  final String name;
+  final Color color;
+  final IconData icon;
   final double amount;
   final double percentage;
 
   const CategoryStat({
-    required this.category,
+    required this.categoryId,
+    required this.name,
+    required this.color,
+    required this.icon,
     required this.amount,
     required this.percentage,
   });
@@ -35,13 +45,15 @@ class StatisticsData {
   final double totalAmount;
   final List<WeeklyBarData> weeklyData;
   final List<CategoryStat> categoryStats;
-  final double budgetLimit;
+  final HabitBreakdown habitBreakdown;
+  final List<SubcategorySpend> topBadHabits;
 
   const StatisticsData({
     required this.totalAmount,
     required this.weeklyData,
     required this.categoryStats,
-    this.budgetLimit = 0,
+    required this.habitBreakdown,
+    required this.topBadHabits,
   });
 }
 
@@ -60,6 +72,8 @@ final statisticsProvider = Provider<StatisticsData>((ref) {
     totalAmount: total,
     weeklyData: weeklyData,
     categoryStats: categoryStats,
+    habitBreakdown: HabitBreakdown.from(filtered),
+    topBadHabits: rankBadHabits(filtered),
   );
 });
 
@@ -126,16 +140,22 @@ int _getWeeksInMonth(int year, int month) {
 }
 
 List<CategoryStat> _buildCategoryStats(List<ExpenseModel> expenses, double total) {
-  final map = <ExpenseCategory, double>{};
+  final amounts = <String, double>{};
+  final samples = <String, ExpenseModel>{};
   for (final e in expenses) {
-    map[e.category] = (map[e.category] ?? 0) + e.amount;
+    amounts[e.categoryId] = (amounts[e.categoryId] ?? 0) + e.amount;
+    samples.putIfAbsent(e.categoryId, () => e);
   }
-  return map.entries
-      .map((entry) => CategoryStat(
-            category: entry.key,
-            amount: entry.value,
-            percentage: total > 0 ? (entry.value / total * 100) : 0,
-          ))
-      .toList()
+  return amounts.entries.map((entry) {
+    final sample = samples[entry.key]!;
+    return CategoryStat(
+      categoryId: entry.key,
+      name: sample.categoryName,
+      color: sample.categoryColor,
+      icon: AppIcons.resolve(sample.categoryIconKey),
+      amount: entry.value,
+      percentage: total > 0 ? (entry.value / total * 100) : 0,
+    );
+  }).toList()
     ..sort((a, b) => b.amount.compareTo(a.amount));
 }

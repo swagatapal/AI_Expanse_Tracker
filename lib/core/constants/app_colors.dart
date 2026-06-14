@@ -43,4 +43,20 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  /// Curated palette offered when the user creates a custom category.
+  static const List<Color> palette = [
+    Color(0xFFFF6B6B), // red
+    Color(0xFFFFAD47), // orange
+    Color(0xFFFFC542), // amber
+    Color(0xFF2ECC71), // green
+    Color(0xFF52C87F), // mint
+    Color(0xFF47ADFF), // blue
+    Color(0xFF6C63FF), // indigo
+    Color(0xFF9B59B6), // purple
+    Color(0xFFFF79C6), // pink
+    Color(0xFF1ABC9C), // teal
+    Color(0xFFE17055), // terracotta
+    Color(0xFF95A5A6), // grey
+  ];
 }

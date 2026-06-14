@@ -7,9 +7,11 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../data/models/expense_model.dart';
 import '../../../providers/expense_provider.dart';
+import '../../../providers/habit_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../widgets/expense_list_item.dart';
 import '../../widgets/expense_summary_card.dart';
+import '../../widgets/habit_report_card.dart';
 import '../../widgets/loading_overlay.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -47,6 +49,17 @@ class HomeScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                   child: _QuickActions(),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                  child: HabitReportCard(
+                    title: 'Habit Report',
+                    periodLabel: 'This month',
+                    breakdown: ref.watch(monthHabitProvider),
+                  ),
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),

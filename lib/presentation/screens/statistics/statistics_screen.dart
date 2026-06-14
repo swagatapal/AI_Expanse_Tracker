@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../providers/habit_provider.dart';
 import '../../../providers/statistics_provider.dart';
+import '../../widgets/habit_report_card.dart';
 import '../../widgets/loading_overlay.dart';
 
 /// Single source of truth for the corner radius used across this screen.
@@ -35,6 +37,8 @@ class StatisticsScreen extends ConsumerWidget {
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
             SliverToBoxAdapter(child: _BarChartSection(stats: stats, period: period)),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            SliverToBoxAdapter(child: _HabitSection(stats: stats, period: period)),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
             SliverToBoxAdapter(child: _SpendingDetailsSection(stats: stats)),
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
@@ -234,7 +238,7 @@ class _BarChartSection extends StatelessWidget {
     if (data.isEmpty) return const SizedBox.shrink();
 
     final maxY = data.fold(0.0, (m, d) => d.amount > m ? d.amount : m);
-    final chartMax = maxY > 0 ? maxY * 1.25 : 100;
+    final double chartMax = maxY > 0 ? maxY * 1.25 : 100.0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -280,7 +284,7 @@ class _BarChartSection extends StatelessWidget {
               child: RepaintBoundary(
                 child: BarChart(
                   BarChartData(
-                    maxY: chartMax as double,
+                    maxY: chartMax,
                     barGroups: data.asMap().entries.map((entry) {
                       final d = entry.value;
                       final isMax = d.amount == maxY && maxY > 0;
@@ -400,6 +404,115 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
+class _HabitSection extends StatelessWidget {
+  final StatisticsData stats;
+  final StatsPeriod period;
+
+  const _HabitSection({required this.stats, required this.period});
+
+  String get _periodLabel {
+    switch (period) {
+      case StatsPeriod.week:
+        return 'This week';
+      case StatsPeriod.month:
+        return 'This month';
+      case StatsPeriod.year:
+        return 'This year';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (stats.habitBreakdown.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Good vs Bad Habits', style: AppTextStyles.headlineLarge),
+          const SizedBox(height: 2),
+          Text(
+            'Where your money helps you — and where it hurts.',
+            style: AppTextStyles.bodySmall,
+          ),
+          const SizedBox(height: 16),
+          HabitReportCard(
+            title: 'Habit Breakdown',
+            periodLabel: _periodLabel,
+            breakdown: stats.habitBreakdown,
+          ),
+          if (stats.topBadHabits.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _TopBadHabits(items: stats.topBadHabits),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TopBadHabits extends StatelessWidget {
+  final List<SubcategorySpend> items;
+
+  const _TopBadHabits({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = items.take(4).toList();
+    final maxAmount = top.first.amount;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(_kRadius),
+        boxShadow: [
+          BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.trending_down_rounded, size: 18, color: AppColors.error),
+              const SizedBox(width: 8),
+              Text('Top bad-habit spending', style: AppTextStyles.headlineSmall),
+            ],
+          ),
+          const SizedBox(height: 14),
+          for (final item in top) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(item.name,
+                      style: AppTextStyles.labelLarge, overflow: TextOverflow.ellipsis),
+                ),
+                Text(
+                  CurrencyFormatter.format(item.amount),
+                  style: AppTextStyles.labelLarge.copyWith(color: AppColors.error),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(_kRadius),
+              child: LinearProgressIndicator(
+                value: maxAmount > 0 ? (item.amount / maxAmount).clamp(0.05, 1.0) : 0,
+                minHeight: 6,
+                backgroundColor: AppColors.surfaceVariant,
+                valueColor: const AlwaysStoppedAnimation(AppColors.error),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _SpendingDetailsSection extends StatelessWidget {
   final StatisticsData stats;
 
@@ -466,7 +579,7 @@ class _DonutChart extends StatelessWidget {
                     PieChartData(
                       sections: stats.categoryStats.map((cs) {
                         return PieChartSectionData(
-                          color: cs.category.color,
+                          color: cs.color,
                           value: cs.amount,
                           title: '',
                           radius: 26,
@@ -485,7 +598,7 @@ class _DonutChart extends StatelessWidget {
                       style: AppTextStyles.amountSmall,
                     ),
                     Text(
-                      top.category.displayName,
+                      top.name,
                       style: AppTextStyles.caption,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -509,14 +622,14 @@ class _DonutChart extends StatelessWidget {
                         width: 10,
                         height: 10,
                         decoration: BoxDecoration(
-                          color: cs.category.color,
+                          color: cs.color,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          cs.category.displayName,
+                          cs.name,
                           style: AppTextStyles.labelMedium,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -578,15 +691,15 @@ class _CategoryGrid extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: cs.category.lightColor,
+                      color: cs.color.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(_kRadius),
                     ),
-                    child: Icon(cs.category.icon, color: cs.category.color, size: 18),
+                    child: Icon(cs.icon, color: cs.color, size: 18),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      cs.category.displayName,
+                      cs.name,
                       style: AppTextStyles.labelMedium.copyWith(color: AppColors.textPrimary),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -595,7 +708,7 @@ class _CategoryGrid extends StatelessWidget {
                     '${cs.percentage.toStringAsFixed(0)}%',
                     style: AppTextStyles.caption.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: cs.category.color,
+                      color: cs.color,
                     ),
                   ),
                 ],
@@ -612,7 +725,7 @@ class _CategoryGrid extends StatelessWidget {
                   value: (cs.percentage / 100).clamp(0.0, 1.0),
                   minHeight: 5,
                   backgroundColor: AppColors.surfaceVariant,
-                  valueColor: AlwaysStoppedAnimation(cs.category.color),
+                  valueColor: AlwaysStoppedAnimation(cs.color),
                 ),
               ),
             ],

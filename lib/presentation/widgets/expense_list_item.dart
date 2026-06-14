@@ -3,6 +3,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../core/utils/habit_type.dart';
 import '../../data/models/expense_model.dart';
 
 class ExpenseListItem extends StatelessWidget {
@@ -19,7 +20,6 @@ class ExpenseListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cat = expense.category;
     return Dismissible(
       key: ValueKey(expense.id),
       direction: DismissDirection.endToStart,
@@ -45,10 +45,10 @@ class ExpenseListItem extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: cat.lightColor,
+                  color: expense.categoryLightColor,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(cat.icon, color: cat.color, size: 18),
+                child: Icon(expense.categoryIcon, color: expense.categoryColor, size: 18),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -62,13 +62,30 @@ class ExpenseListItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      expense.notes != null && expense.notes!.isNotEmpty
-                          ? expense.notes!
-                          : cat.displayName,
-                      style: AppTextStyles.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        if (expense.habitType != HabitType.neutral) ...[
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: expense.habitType.color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(
+                          child: Text(
+                            expense.notes != null && expense.notes!.isNotEmpty
+                                ? expense.notes!
+                                : expense.detailLabel,
+                            style: AppTextStyles.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

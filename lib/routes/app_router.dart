@@ -5,6 +5,7 @@ import '../presentation/screens/ai_insights/ai_insights_screen.dart';
 import '../presentation/screens/home/home_screen.dart';
 import '../presentation/screens/main/main_screen.dart';
 import '../presentation/screens/receipt_scanner/receipt_scanner_screen.dart';
+import '../presentation/screens/settings/manage_categories_screen.dart';
 import '../presentation/screens/settings/settings_screen.dart';
 import '../presentation/screens/splash/splash_screen.dart';
 import '../presentation/screens/statistics/statistics_screen.dart';
@@ -51,6 +52,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/receipt-scanner',
       builder: (ctx, s) => const ReceiptScannerScreen(),
+    ),
+    GoRoute(
+      path: '/manage-categories',
+      builder: (ctx, s) => const ManageCategoriesScreen(),
     ),
   ],
 );
