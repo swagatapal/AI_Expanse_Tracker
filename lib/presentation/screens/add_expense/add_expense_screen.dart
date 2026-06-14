@@ -119,9 +119,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Expense' : 'Add Expense'),
+        backgroundColor: AppColors.primary,
+        title: Text(_isEditing ? 'Edit Expense' : 'Add Expense', ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon:  Icon(Icons.arrow_back_ios_new_rounded,),
           onPressed: () => context.pop(),
         ),
         actions: [
