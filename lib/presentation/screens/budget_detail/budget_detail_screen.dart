@@ -12,13 +12,37 @@ import '../../widgets/loading_overlay.dart';
 const double _kRadius = 8;
 
 /// Full-month daily budget vs spend, reached from the home summary card's
-/// "View all".
-class BudgetDetailScreen extends ConsumerWidget {
+/// "View all". The user can page back through previous months.
+class BudgetDetailScreen extends ConsumerStatefulWidget {
   const BudgetDetailScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tracking = ref.watch(budgetTrackingProvider);
+  ConsumerState<BudgetDetailScreen> createState() => _BudgetDetailScreenState();
+}
+
+class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen> {
+  late DateTime _month;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _month = DateTime(now.year, now.month);
+  }
+
+  void _shiftMonth(int delta) {
+    setState(() => _month = DateTime(_month.year, _month.month + delta));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tracking = ref.watch(budgetTrackingForMonthProvider(_month));
+    final earliest = ref.watch(earliestExpenseMonthProvider);
+    final now = DateTime.now();
+    final currentMonth = DateTime(now.year, now.month);
+
+    final canGoPrev = _month.isAfter(earliest);
+    final canGoNext = _month.isBefore(currentMonth);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -38,8 +62,14 @@ class BudgetDetailScreen extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
               children: [
-                Text(DateFormatter.formatMonthYear(DateTime.now()), style: AppTextStyles.headlineLarge),
-                const SizedBox(height: 2),
+                _MonthSwitcher(
+                  month: _month,
+                  canGoPrev: canGoPrev,
+                  canGoNext: canGoNext,
+                  onPrev: () => _shiftMonth(-1),
+                  onNext: () => _shiftMonth(1),
+                ),
+                const SizedBox(height: 12),
                 Text(
                   'Daily allowance ${CurrencyFormatter.format(tracking.dailyBudget)} '
                   '(${CurrencyFormatter.format(tracking.monthlyBudget)}/mo)',
@@ -57,6 +87,86 @@ class BudgetDetailScreen extends ConsumerWidget {
   }
 }
 
+class _MonthSwitcher extends StatelessWidget {
+  final DateTime month;
+  final bool canGoPrev;
+  final bool canGoNext;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+
+  const _MonthSwitcher({
+    required this.month,
+    required this.canGoPrev,
+    required this.canGoNext,
+    required this.onPrev,
+    required this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(_kRadius),
+        boxShadow: [
+          BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2)),
+        ],
+      ),
+      child: Row(
+        children: [
+          _ArrowButton(
+            icon: Icons.chevron_left_rounded,
+            enabled: canGoPrev,
+            onTap: onPrev,
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                DateFormatter.formatMonthYear(month),
+                style: AppTextStyles.headlineSmall,
+              ),
+            ),
+          ),
+          _ArrowButton(
+            icon: Icons.chevron_right_rounded,
+            enabled: canGoNext,
+            onTap: onNext,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArrowButton extends StatelessWidget {
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _ArrowButton({required this.icon, required this.enabled, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(_kRadius),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(_kRadius),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Icon(
+            icon,
+            size: 26,
+            color: enabled ? AppColors.primary : AppColors.textLight,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SummaryRow extends StatelessWidget {
   final BudgetTracking tracking;
 
@@ -67,12 +177,13 @@ class _SummaryRow extends StatelessWidget {
     final spent = tracking.days.fold(0.0, (s, d) => s + d.expense);
     final allowed = tracking.dailyBudget * tracking.days.length;
     final isOver = spent > allowed;
+    final current = tracking.isCurrentMonth;
 
     return Row(
       children: [
         Expanded(
           child: _StatBox(
-            label: 'Spent so far',
+            label: current ? 'Spent so far' : 'Total spent',
             value: CurrencyFormatter.format(spent),
             color: isOver ? AppColors.error : AppColors.primary,
           ),
@@ -80,7 +191,7 @@ class _SummaryRow extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _StatBox(
-            label: 'Budget so far',
+            label: current ? 'Budget so far' : 'Monthly budget',
             value: CurrencyFormatter.format(allowed),
             color: AppColors.textPrimary,
           ),
@@ -138,6 +249,10 @@ class _ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (tracking.days.isEmpty) {
+      return _EmptyMonthCard();
+    }
+
     // Give each day enough width to stay readable, and scroll horizontally.
     final chartWidth = (tracking.days.length * 42).toDouble();
     final viewportWidth = MediaQuery.of(context).size.width - 64;
@@ -175,6 +290,31 @@ class _ChartCard extends StatelessWidget {
   }
 }
 
+class _EmptyMonthCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(_kRadius),
+        boxShadow: [
+          BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2)),
+        ],
+      ),
+      child: Center(
+        child: Column(
+          children: [
+            const Icon(Icons.event_busy_rounded, color: AppColors.textLight, size: 28),
+            const SizedBox(height: 8),
+            Text('No data for this month', style: AppTextStyles.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _DayList extends StatelessWidget {
   final BudgetTracking tracking;
 
@@ -182,6 +322,8 @@ class _DayList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (tracking.days.isEmpty) return const SizedBox.shrink();
+
     // Most recent first.
     final days = tracking.days.reversed.toList();
 
