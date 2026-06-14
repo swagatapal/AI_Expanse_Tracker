@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../providers/budget_provider.dart';
+import 'budget_bar_chart.dart';
 
-class ExpenseSummaryCard extends StatelessWidget {
+class ExpenseSummaryCard extends ConsumerWidget {
   final double totalAmount;
   final double monthlyBudget;
   final double monthChange;
@@ -15,10 +19,9 @@ class ExpenseSummaryCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final hasBudget = monthlyBudget > 0;
-    final progress = hasBudget ? (totalAmount / monthlyBudget).clamp(0.0, 1.0) : 0.0;
-    final isOverBudget = hasBudget && totalAmount > monthlyBudget;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tracking = ref.watch(budgetTrackingProvider);
+    final hasBudget = tracking.hasBudget;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -45,12 +48,12 @@ class ExpenseSummaryCard extends StatelessWidget {
                         letterSpacing: 0.2,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       CurrencyFormatter.format(totalAmount),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 34,
+                        fontSize: 28,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
                       ),
@@ -58,45 +61,65 @@ class ExpenseSummaryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (monthChange != 0) _ChangeBadge(change: monthChange),
+              if (hasBudget)
+                _ViewAllButton(onTap: () => context.push('/budget-detail'))
+              else if (monthChange != 0)
+                _ChangeBadge(change: monthChange),
             ],
           ),
           if (hasBudget) ...[
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Budget ${CurrencyFormatter.format(monthlyBudget)} / mo',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.65),
-                    fontSize: 12,
-                  ),
-                ),
-                Text(
-                  '${(progress * 100).toStringAsFixed(0)}%',
-                  style: TextStyle(
-                    color: isOverBudget ? AppColors.error : Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 6),
+            Text(
+              '${CurrencyFormatter.format(tracking.dailyBudget)}/day · ${CurrencyFormatter.format(monthlyBudget)}/mo',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12),
             ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  isOverBudget ? AppColors.error : Colors.white,
+            const SizedBox(height: 12),
+            Expanded(child: BudgetBarChart(points: tracking.recent(7), onGradient: true)),
+            const SizedBox(height: 10),
+            const BudgetBarLegend(onGradient: true),
+          ] else
+            Expanded(
+              child: Center(
+                child: Text(
+                  'Set a monthly budget in Settings to track\nyour daily spending here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13, height: 1.4),
                 ),
-                minHeight: 5,
               ),
             ),
-          ],
         ],
+      ),
+    );
+  }
+}
+
+class _ViewAllButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ViewAllButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'View all',
+                style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              SizedBox(width: 2),
+              Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 14),
+            ],
+          ),
+        ),
       ),
     );
   }

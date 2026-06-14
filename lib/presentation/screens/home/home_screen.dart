@@ -109,7 +109,7 @@ class _InsightCarousel extends StatefulWidget {
 }
 
 class _InsightCarouselState extends State<_InsightCarousel> {
-  static const double _cardHeight = 232;
+  static const double _cardHeight = 248;
   final _controller = PageController();
   int _current = 0;
 

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../data/models/expense_model.dart';
 import '../presentation/screens/add_expense/add_expense_screen.dart';
 import '../presentation/screens/ai_insights/ai_insights_screen.dart';
+import '../presentation/screens/budget_detail/budget_detail_screen.dart';
 import '../presentation/screens/home/home_screen.dart';
 import '../presentation/screens/main/main_screen.dart';
 import '../presentation/screens/receipt_scanner/receipt_scanner_screen.dart';
@@ -56,6 +57,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/manage-categories',
       builder: (ctx, s) => const ManageCategoriesScreen(),
+    ),
+    GoRoute(
+      path: '/budget-detail',
+      builder: (ctx, s) => const BudgetDetailScreen(),
     ),
   ],
 );
