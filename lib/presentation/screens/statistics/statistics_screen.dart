@@ -7,6 +7,9 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../providers/statistics_provider.dart';
 import '../../widgets/loading_overlay.dart';
 
+/// Single source of truth for the corner radius used across this screen.
+const double _kRadius = 8;
+
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
 
@@ -21,8 +24,15 @@ class StatisticsScreen extends ConsumerWidget {
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: _buildHeader(context, ref, period, stats)),
-            SliverToBoxAdapter(child: _TotalCard(total: stats.totalAmount)),
+            SliverToBoxAdapter(child: _buildHeader(context, ref, period)),
+            SliverToBoxAdapter(child: _TotalCard(total: stats.totalAmount, period: period)),
+            const SliverToBoxAdapter(child: SizedBox(height: 16)),
+            SliverToBoxAdapter(
+              child: _PeriodSelector(
+                selected: period,
+                onChanged: (p) => ref.read(statsPeriodProvider.notifier).state = p,
+              ),
+            ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
             SliverToBoxAdapter(child: _BarChartSection(stats: stats, period: period)),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -34,19 +44,37 @@ class StatisticsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(
-    BuildContext context,
-    WidgetRef ref,
-    StatsPeriod period,
-    StatisticsData stats,
-  ) {
+  Widget _buildHeader(BuildContext context, WidgetRef ref, StatsPeriod period) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Statistic', style: AppTextStyles.displayMedium),
-          _PeriodDropdown(selected: period, onChanged: (p) => ref.read(statsPeriodProvider.notifier).state = p),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Statistics', style: AppTextStyles.displayMedium),
+                const SizedBox(height: 2),
+                Text(
+                  'Track where your money goes',
+                  style: AppTextStyles.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(_kRadius),
+              boxShadow: [
+                BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2)),
+              ],
+            ),
+            child: const Icon(Icons.tune_rounded, color: AppColors.primary, size: 20),
+          ),
         ],
       ),
     );
@@ -55,8 +83,20 @@ class StatisticsScreen extends ConsumerWidget {
 
 class _TotalCard extends StatelessWidget {
   final double total;
+  final StatsPeriod period;
 
-  const _TotalCard({required this.total});
+  const _TotalCard({required this.total, required this.period});
+
+  String get _periodLabel {
+    switch (period) {
+      case StatsPeriod.week:
+        return 'this week';
+      case StatsPeriod.month:
+        return 'this month';
+      case StatsPeriod.year:
+        return 'this year';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,38 +106,58 @@ class _TotalCard extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           gradient: AppColors.primaryGradient,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(_kRadius),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.3),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              color: AppColors.primary.withValues(alpha: 0.35),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Total expense',
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(_kRadius),
                   ),
-                  const SizedBox(height: 4),
-                  Text(CurrencyFormatter.format(total), style: AppTextStyles.amount),
-                ],
-              ),
+                  child: const Icon(Icons.account_balance_wallet_rounded,
+                      color: Colors.white, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Total expense',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(_kRadius),
+                  ),
+                  child: Text(
+                    _periodLabel,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.more_horiz_rounded, color: Colors.white),
-            ),
+            const SizedBox(height: 16),
+            Text(CurrencyFormatter.format(total), style: AppTextStyles.amount),
           ],
         ),
       ),
@@ -105,33 +165,58 @@ class _TotalCard extends StatelessWidget {
   }
 }
 
-class _PeriodDropdown extends StatelessWidget {
+class _PeriodSelector extends StatelessWidget {
   final StatsPeriod selected;
   final ValueChanged<StatsPeriod> onChanged;
 
-  const _PeriodDropdown({required this.selected, required this.onChanged});
+  const _PeriodSelector({required this.selected, required this.onChanged});
+
+  static const _options = [
+    (StatsPeriod.week, 'Week'),
+    (StatsPeriod.month, 'Month'),
+    (StatsPeriod.year, 'Year'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: DropdownButton<StatsPeriod>(
-        value: selected,
-        underline: const SizedBox.shrink(),
-        isDense: true,
-        icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-        style: AppTextStyles.labelLarge,
-        items: const [
-          DropdownMenuItem(value: StatsPeriod.week, child: Text('Week')),
-          DropdownMenuItem(value: StatsPeriod.month, child: Text('Month')),
-          DropdownMenuItem(value: StatsPeriod.year, child: Text('Year')),
-        ],
-        onChanged: (p) => p != null ? onChanged(p) : null,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(_kRadius),
+          boxShadow: [
+            BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2)),
+          ],
+        ),
+        child: Row(
+          children: _options.map((opt) {
+            final isSelected = opt.$1 == selected;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(opt.$1),
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    gradient: isSelected ? AppColors.primaryGradient : null,
+                    borderRadius: BorderRadius.circular(_kRadius),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    opt.$2,
+                    style: AppTextStyles.labelLarge.copyWith(
+                      color: isSelected ? Colors.white : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
@@ -154,30 +239,38 @@ class _BarChartSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 20, 20, 12),
+        padding: const EdgeInsets.fromLTRB(12, 20, 20, 16),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2))],
+          borderRadius: BorderRadius.circular(_kRadius),
+          boxShadow: [
+            BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2)),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 8),
-              child: Column(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Expense Breakdown', style: AppTextStyles.headlineSmall),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        'Limit ${CurrencyFormatter.format((chartMax * 0.9).toDouble())} / ${period.name}',
-                        style: AppTextStyles.caption,
-                      ),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Expense Breakdown', style: AppTextStyles.headlineSmall),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Limit ${CurrencyFormatter.format((chartMax * 0.9).toDouble())} / ${period.name}',
+                          style: AppTextStyles.caption,
+                        ),
+                      ],
+                    ),
                   ),
+                  _LegendDot(color: AppColors.primary.withValues(alpha: 0.7), label: 'Spent'),
+                  const SizedBox(width: 12),
+                  _LegendDot(color: AppColors.error, label: 'Peak'),
                 ],
               ),
             ),
@@ -196,9 +289,27 @@ class _BarChartSection extends StatelessWidget {
                         barRods: [
                           BarChartRodData(
                             toY: d.amount,
-                            color: isMax ? AppColors.error : AppColors.primary.withValues(alpha: 0.7),
+                            gradient: isMax
+                                ? const LinearGradient(
+                                    colors: [Color(0xFFFF7B7B), AppColors.error],
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                  )
+                                : LinearGradient(
+                                    colors: [
+                                      AppColors.primaryLight,
+                                      AppColors.primary.withValues(alpha: 0.7),
+                                    ],
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                  ),
                             width: data.length > 8 ? 14 : 22,
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                            borderRadius: BorderRadius.circular(_kRadius),
+                            backDrawRodData: BackgroundBarChartRodData(
+                              show: true,
+                              toY: chartMax,
+                              color: AppColors.surfaceVariant,
+                            ),
                           ),
                         ],
                       );
@@ -246,9 +357,12 @@ class _BarChartSection extends StatelessWidget {
                     ),
                     barTouchData: BarTouchData(
                       touchTooltipData: BarTouchTooltipData(
+                        getTooltipColor: (_) => AppColors.textPrimary,
+                        tooltipRoundedRadius: _kRadius,
                         getTooltipItem: (group, _, rod, idx) => BarTooltipItem(
                           CurrencyFormatter.format(rod.toY),
-                          const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12),
+                          const TextStyle(
+                              color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12),
                         ),
                       ),
                     ),
@@ -259,6 +373,29 @@ class _BarChartSection extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: AppTextStyles.caption),
+      ],
     );
   }
 }
@@ -284,6 +421,7 @@ class _SpendingDetailsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Spending Details', style: AppTextStyles.headlineLarge),
+          const SizedBox(height: 2),
           Text(
             'Expenses are divided into ${stats.categoryStats.length} categories',
             style: AppTextStyles.bodySmall,
@@ -305,62 +443,97 @@ class _DonutChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final top = stats.categoryStats.first;
     return Container(
-      height: 180,
+      height: 184,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2))],
+        borderRadius: BorderRadius.circular(_kRadius),
+        boxShadow: [
+          BoxShadow(color: AppColors.shadow, blurRadius: 8, offset: const Offset(0, 2)),
+        ],
       ),
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Expanded(
-            child: RepaintBoundary(
-              child: PieChart(
-                PieChartData(
-                  sections: stats.categoryStats.map((cs) {
-                    return PieChartSectionData(
-                      color: cs.category.color,
-                      value: cs.amount,
-                      title: '${cs.percentage.toStringAsFixed(0)}%',
-                      radius: 60,
-                      titleStyle: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    );
-                  }).toList(),
-                  centerSpaceRadius: 32,
-                  sectionsSpace: 2,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: stats.categoryStats.take(4).map((cs) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(color: cs.category.color, shape: BoxShape.circle),
+            flex: 5,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                RepaintBoundary(
+                  child: PieChart(
+                    PieChartData(
+                      sections: stats.categoryStats.map((cs) {
+                        return PieChartSectionData(
+                          color: cs.category.color,
+                          value: cs.amount,
+                          title: '',
+                          radius: 26,
+                        );
+                      }).toList(),
+                      centerSpaceRadius: 44,
+                      sectionsSpace: 3,
                     ),
-                    const SizedBox(width: 8),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      '${cs.percentage.toStringAsFixed(0)}%',
-                      style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w600),
+                      '${top.percentage.toStringAsFixed(0)}%',
+                      style: AppTextStyles.amountSmall,
+                    ),
+                    Text(
+                      top.category.displayName,
+                      style: AppTextStyles.caption,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
-              );
-            }).toList(),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            flex: 5,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: stats.categoryStats.take(4).map((cs) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: cs.category.color,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          cs.category.displayName,
+                          style: AppTextStyles.labelMedium,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${cs.percentage.toStringAsFixed(0)}%',
+                        style: AppTextStyles.caption.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ],
       ),
@@ -382,38 +555,64 @@ class _CategoryGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        childAspectRatio: 2.2,
+        childAspectRatio: 1.5,
       ),
       itemCount: stats.categoryStats.length,
       itemBuilder: (_, i) {
         final cs = stats.categoryStats[i];
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 6, offset: const Offset(0, 2))],
+            borderRadius: BorderRadius.circular(_kRadius),
+            boxShadow: [
+              BoxShadow(color: AppColors.shadow, blurRadius: 6, offset: const Offset(0, 2)),
+            ],
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(color: cs.category.lightColor, borderRadius: BorderRadius.circular(10)),
-                child: Icon(cs.category.icon, color: cs.category.color, size: 16),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(cs.category.displayName, style: AppTextStyles.labelMedium, overflow: TextOverflow.ellipsis),
-                    Text(
-                      CurrencyFormatter.formatNegative(cs.amount),
-                      style: AppTextStyles.labelLarge.copyWith(color: AppColors.error, fontSize: 13),
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: cs.category.lightColor,
+                      borderRadius: BorderRadius.circular(_kRadius),
                     ),
-                  ],
+                    child: Icon(cs.category.icon, color: cs.category.color, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      cs.category.displayName,
+                      style: AppTextStyles.labelMedium.copyWith(color: AppColors.textPrimary),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(
+                    '${cs.percentage.toStringAsFixed(0)}%',
+                    style: AppTextStyles.caption.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: cs.category.color,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                CurrencyFormatter.formatNegative(cs.amount),
+                style: AppTextStyles.labelLarge.copyWith(color: AppColors.error, fontSize: 15),
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(_kRadius),
+                child: LinearProgressIndicator(
+                  value: (cs.percentage / 100).clamp(0.0, 1.0),
+                  minHeight: 5,
+                  backgroundColor: AppColors.surfaceVariant,
+                  valueColor: AlwaysStoppedAnimation(cs.category.color),
                 ),
               ),
             ],
