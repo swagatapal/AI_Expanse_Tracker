@@ -13,6 +13,7 @@ class SubcategoryModel {
   final String iconKey;
   final int sortOrder;
   final DateTime createdAt;
+  final bool isUserCreated;
 
   const SubcategoryModel({
     required this.id,
@@ -22,6 +23,7 @@ class SubcategoryModel {
     required this.iconKey,
     required this.sortOrder,
     required this.createdAt,
+    this.isUserCreated = false,
   });
 
   IconData get icon => AppIcons.resolve(iconKey);
@@ -34,6 +36,7 @@ class SubcategoryModel {
     String? iconKey,
     int? sortOrder,
     DateTime? createdAt,
+    bool? isUserCreated,
   }) {
     return SubcategoryModel(
       id: id ?? this.id,
@@ -43,6 +46,7 @@ class SubcategoryModel {
       iconKey: iconKey ?? this.iconKey,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      isUserCreated: isUserCreated ?? this.isUserCreated,
     );
   }
 
@@ -54,6 +58,7 @@ class SubcategoryModel {
         'icon_key': iconKey,
         'sort_order': sortOrder,
         'created_at': createdAt.toIso8601String(),
+        'is_user_created': isUserCreated ? 1 : 0,
       };
 
   factory SubcategoryModel.fromMap(Map<String, dynamic> map) => SubcategoryModel(
@@ -64,6 +69,7 @@ class SubcategoryModel {
         iconKey: map['icon_key'] as String,
         sortOrder: (map['sort_order'] as num).toInt(),
         createdAt: DateTime.parse(map['created_at'] as String),
+        isUserCreated: (map['is_user_created'] as int? ?? 0) == 1,
       );
 
   @override

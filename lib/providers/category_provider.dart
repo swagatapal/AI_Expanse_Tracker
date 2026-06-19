@@ -43,6 +43,7 @@ class CategoryNotifier extends StateNotifier<AsyncValue<List<CategoryModel>>> {
       iconKey: iconKey,
       sortOrder: await _repo.nextCategorySortOrder(),
       createdAt: DateTime.now(),
+      isUserCreated: true,
     );
     await _repo.insertCategory(category);
     await load();
@@ -112,6 +113,7 @@ class SubcategoryNotifier extends StateNotifier<AsyncValue<List<SubcategoryModel
       iconKey: iconKey,
       sortOrder: await _repo.nextSubcategorySortOrder(categoryId),
       createdAt: DateTime.now(),
+      isUserCreated: true,
     );
     await _repo.insertSubcategory(sub);
     await load();

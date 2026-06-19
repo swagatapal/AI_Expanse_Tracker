@@ -19,7 +19,7 @@ class AppDatabase {
 
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
@@ -38,7 +38,8 @@ class AppDatabase {
         color_value INTEGER NOT NULL,
         icon_key TEXT NOT NULL,
         sort_order INTEGER NOT NULL,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        is_user_created INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute('''
@@ -49,7 +50,8 @@ class AppDatabase {
         habit_type TEXT NOT NULL,
         icon_key TEXT NOT NULL,
         sort_order INTEGER NOT NULL,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        is_user_created INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute(
@@ -111,6 +113,22 @@ class AppDatabase {
   }
 
   // ---------------------------------------------------------------------------
+  // Public data management
+  // ---------------------------------------------------------------------------
+
+  /// Wipes user-specific data on logout or user switch.
+  /// Default categories/subcategories (is_user_created=0) are preserved —
+  /// they are app-level and identical for every user.
+  Future<void> clearUserData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('expenses');
+      await txn.delete('subcategories', where: 'is_user_created = 1');
+      await txn.delete('categories', where: 'is_user_created = 1');
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Lifecycle
   // ---------------------------------------------------------------------------
 
@@ -124,6 +142,19 @@ class AppDatabase {
     if (oldVersion < 2) {
       await _migrateV1ToV2(db);
     }
+    if (oldVersion < 3) {
+      await _migrateV2ToV3(db);
+    }
+  }
+
+  Future<void> _migrateV2ToV3(Database db) async {
+    await db.execute(
+      'ALTER TABLE categories ADD COLUMN is_user_created INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute(
+      'ALTER TABLE subcategories ADD COLUMN is_user_created INTEGER NOT NULL DEFAULT 0',
+    );
+    // All existing rows are pre-migration defaults → correctly marked as 0.
   }
 
   /// v1 stored a single `category` text column on expenses and had no category

@@ -10,6 +10,7 @@ class CategoryModel {
   final String iconKey;
   final int sortOrder;
   final DateTime createdAt;
+  final bool isUserCreated;
 
   const CategoryModel({
     required this.id,
@@ -18,6 +19,7 @@ class CategoryModel {
     required this.iconKey,
     required this.sortOrder,
     required this.createdAt,
+    this.isUserCreated = false,
   });
 
   Color get color => Color(colorValue);
@@ -31,6 +33,7 @@ class CategoryModel {
     String? iconKey,
     int? sortOrder,
     DateTime? createdAt,
+    bool? isUserCreated,
   }) {
     return CategoryModel(
       id: id ?? this.id,
@@ -39,6 +42,7 @@ class CategoryModel {
       iconKey: iconKey ?? this.iconKey,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      isUserCreated: isUserCreated ?? this.isUserCreated,
     );
   }
 
@@ -49,6 +53,7 @@ class CategoryModel {
         'icon_key': iconKey,
         'sort_order': sortOrder,
         'created_at': createdAt.toIso8601String(),
+        'is_user_created': isUserCreated ? 1 : 0,
       };
 
   factory CategoryModel.fromMap(Map<String, dynamic> map) => CategoryModel(
@@ -58,6 +63,7 @@ class CategoryModel {
         iconKey: map['icon_key'] as String,
         sortOrder: (map['sort_order'] as num).toInt(),
         createdAt: DateTime.parse(map['created_at'] as String),
+        isUserCreated: (map['is_user_created'] as int? ?? 0) == 1,
       );
 
   @override
